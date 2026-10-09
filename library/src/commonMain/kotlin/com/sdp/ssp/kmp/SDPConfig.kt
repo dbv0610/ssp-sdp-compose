@@ -11,19 +11,20 @@ import androidx.compose.runtime.setValue
  *
  * | Segment                        | Scaling                                        |
  * |--------------------------------|------------------------------------------------|
- * | `sw < base` (small phones)     | shrinks at [setSmallScreenRate] (default 1)    |
+ * | `sw < base` (small phones)     | shrinks at [setSmallScreenRate] (default 0.0)  |
  * | `base ≤ sw ≤ breakpoint`       | linear with the screen                         |
- * | `sw > breakpoint` (tablets…)   | grows at [setLargeScreenRate] (default 1)      |
+ * | `sw > breakpoint` (tablets…)   | grows at [setLargeScreenRate] (default 0.3)    |
  *
- * With the default rates of `1.0` sizes are exactly proportional to the screen, so the
- * layout keeps the same proportions on every device. Lower a rate (`0.0` stops scaling)
- * only if you want, e.g., tablets to show more content instead of bigger content.
+ * By default, small screens below base ratio do not shrink (`shrinkRate = 0.0`),
+ * preventing text from becoming unreadably small on low-end phones. Large screens
+ * above breakpoint scale at a damped rate (`growRate = 0.3`), keeping UI elements
+ * well-proportioned on tablets without over-expanding.
  */
 object SDPConfig {
     private var baseRatio by mutableStateOf(360.0)
     private var breakpointDp by mutableStateOf(480.0)
-    private var shrinkRate by mutableStateOf(1.0)
-    private var growRate by mutableStateOf(1.0)
+    private var shrinkRate by mutableStateOf(0.0)
+    private var growRate by mutableStateOf(0.3)
 
     /** Screen width in dp the design was made for (`sdp` / `ssp` only). Default 360. */
     fun setScalingRatio(ratio: Double) {
@@ -35,12 +36,12 @@ object SDPConfig {
         if (dp > 0) breakpointDp = dp
     }
 
-    /** How fast sizes shrink below the base width, `0.0..1.0`. Default 1.0. */
+    /** How fast sizes shrink below the base width, `0.0..1.0`. Default 0.0 (no shrink). */
     fun setSmallScreenRate(rate: Double) {
         if (rate in 0.0..1.0) shrinkRate = rate
     }
 
-    /** How fast sizes grow above the breakpoint, `0.0..1.0`. Default 1.0. */
+    /** How fast sizes grow above the breakpoint, `0.0..1.0`. Default 0.3 (damped growth). */
     fun setLargeScreenRate(rate: Double) {
         if (rate in 0.0..1.0) growRate = rate
     }

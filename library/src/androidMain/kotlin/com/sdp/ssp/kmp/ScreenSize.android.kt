@@ -1,11 +1,12 @@
 package com.sdp.ssp.kmp
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 
 @Composable
 internal actual fun platformScreenWidth(): Float =
-    SdpRuntime.configuration.screenWidthDp.toFloat()
+    LocalConfiguration.current.screenWidthDp.toFloat()
 
 @Composable
 internal actual fun platformScreenHeight(): Float =
-    SdpRuntime.configuration.screenHeightDp.toFloat()
+    LocalConfiguration.current.screenHeightDp.toFloat()

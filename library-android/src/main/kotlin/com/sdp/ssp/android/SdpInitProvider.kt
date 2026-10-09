@@ -1,5 +1,7 @@
 package com.sdp.ssp.android
 
+import android.app.Application
+import android.content.ComponentCallbacks2
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.res.Configuration
@@ -30,7 +32,17 @@ internal object SdpRuntime {
 class SdpInitProvider : ContentProvider() {
     override fun onCreate(): Boolean {
         val ctx = context ?: return false
-        SdpRuntime.appResources = (ctx.applicationContext ?: ctx).resources
+        val app = (ctx.applicationContext as? Application) ?: return false
+        SdpRuntime.appResources = app.resources
+        app.registerComponentCallbacks(object : ComponentCallbacks2 {
+            override fun onConfigurationChanged(newConfig: Configuration) {
+                SdpRuntime.appResources = app.resources
+            }
+            @Deprecated("", ReplaceWith(""))
+            @Suppress("OVERRIDE_DEPRECATION")
+            override fun onLowMemory() {}
+            override fun onTrimMemory(level: Int) {}
+        })
         return true
     }
 

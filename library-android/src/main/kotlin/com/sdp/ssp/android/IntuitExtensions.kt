@@ -57,6 +57,14 @@ private val deviceFontScale: Float
 val Int.Sdp: Dp
     get() = (this * deviceScale).dp
 
+@get:Stable
+val Float.Sdp: Dp
+    get() = (this * deviceScale).dp
+
+@get:Stable
+val Double.Sdp: Dp
+    get() = (this * deviceScale).dp
+
 /**
  * **Scalable sp** — a text size [TextUnit] that scales with the device's smallest
  * screen width but **ignores the user's system font-size setting**.
@@ -80,6 +88,14 @@ val Int.Sdp: Dp
 val Int.Ssp: TextUnit
     get() = (this * deviceScale / deviceFontScale).sp
 
+@get:Stable
+val Float.Ssp: TextUnit
+    get() = (this * deviceScale / deviceFontScale).sp
+
+@get:Stable
+val Double.Ssp: TextUnit
+    get() = (this * deviceScale / deviceFontScale).sp
+
 /**
  * **Respectful scalable sp** — like [Ssp], scales with the device's smallest screen
  * width, but **also respects the user's system font-size (accessibility) setting**.
@@ -92,6 +108,14 @@ val Int.Ssp: TextUnit
  */
 @get:Stable
 val Int.RSsp: TextUnit
+    get() = (this * deviceScale).sp
+
+@get:Stable
+val Float.RSsp: TextUnit
+    get() = (this * deviceScale).sp
+
+@get:Stable
+val Double.RSsp: TextUnit
     get() = (this * deviceScale).sp
 
 

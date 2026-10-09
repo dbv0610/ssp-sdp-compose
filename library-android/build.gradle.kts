@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "com.sdp.ssp"
-version = System.getenv("VERSION") ?: "1.4.0"
+version = System.getenv("VERSION") ?: "1.5.0"
 
 kotlin {
     compilerOptions {
@@ -18,7 +18,7 @@ kotlin {
 
 android {
     namespace = "com.sdp.ssp.android"
-    compileSdk = 36
+    compileSdk = 37
     defaultConfig {
         minSdk = 24
     }

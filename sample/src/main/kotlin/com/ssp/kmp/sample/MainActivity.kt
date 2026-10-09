@@ -37,6 +37,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SDPConfig.setScalingRatio(360.0)
+        SDPConfig.setLargeScreenBreakpoint(480.0)
+        SDPConfig.setLargeScreenRate(0.3)
+        SDPConfig.setSmallScreenRate(0.0)
         enableEdgeToEdge()
         setContent {
             MaterialTheme {
