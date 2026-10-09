@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "com.sdp.ssp"
-version = System.getenv("VERSION") ?: "1.5.0"
+version = System.getenv("VERSION") ?: "1.6.0"
 
 kotlin {
     compilerOptions {
