@@ -36,10 +36,10 @@ import kotlin.math.floor
  * fed by literal collections (`listOf(40, 80).forEach { it.Sdp }`, shown as
  * `→ 56/112dp`), and `for`-loop variables over literal collections.
  *
- * All of `sdp` / `ssp` / `Sdp` / `Ssp` / `RSsp` follow the SDPConfig curve mirrored
+ * All of `sdp` / `ssp` / `Sdp` / `RSsp` / `Ssp` follow the SDPConfig curve mirrored
  * from the settings (M3 defaults: automatic Figma frame mapping 412 / 700 / 800,
- * shrink 0.5, grow 0.1, text clamped to 0.9..1.1, layout rounded to 0.5dp).
- * With "legacy intuit" on, `Sdp` / `Ssp` / `RSsp` use n x bucket(sw) / 300.
+ * shrink 0.5, proportional growth up to sw 480 on phones then 0.1, text clamped to 0.9..1.3, layout rounded to 0.5dp).
+ * With "legacy intuit" on, `Sdp` / `RSsp` / `Ssp` use n x bucket(sw) / 300.
  */
 class SdpInlayHintsProvider : InlayHintsProvider {
 
@@ -81,7 +81,7 @@ class SdpInlayHintsProvider : InlayHintsProvider {
             }
         }
 
-        private val NAMES = setOf("Sdp", "Ssp", "RSsp", "sdp", "ssp")
+        private val NAMES = setOf("Sdp", "RSsp", "Ssp", "sdp", "ssp")
         private val SCOPE_CALLS = setOf("forEach", "onEach", "map", "let", "also")
         private val COLLECTION_FACTORIES = setOf(
             "listOf", "mutableListOf", "setOf", "arrayOf",

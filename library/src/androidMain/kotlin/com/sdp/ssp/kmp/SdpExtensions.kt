@@ -19,8 +19,8 @@ private fun textSp(value: Double, smallestWidthDp: Int): Double =
     else value * SDPConfig.textScaleFactor(smallestWidthDp.toDouble())
 
 private fun Number.sdpValue(): Dp = layoutDp(toDouble(), SdpRuntime.smallestScreenWidthDp).dp
-private fun Number.rsspValue(): TextUnit = textSp(toDouble(), SdpRuntime.smallestScreenWidthDp).toFloat().sp
-private fun Number.sspValue(): TextUnit =
+private fun Number.sspValue(): TextUnit = textSp(toDouble(), SdpRuntime.smallestScreenWidthDp).toFloat().sp
+private fun Number.rsspValue(): TextUnit =
     (textSp(toDouble(), SdpRuntime.smallestScreenWidthDp) / SdpRuntime.fontScale).toFloat().sp
 
 /**
@@ -33,6 +33,7 @@ private fun Number.sspValue(): TextUnit =
  * | 360 (360×800)           | 15 dp    |
  * | 393 (393×873)           | 15.5 dp  |
  * | 412 (Figma Compact)     | 16 dp    |
+ * | 480 (high-res phone)    | 18.5 dp  |
  * | 673 (foldable inner)    | 15.5 dp  |
  * | 700 (Figma Medium)      | 16 dp    |
  * | 800 (Figma Expanded)    | 16 dp    |
@@ -55,41 +56,41 @@ val Double.Sdp: Dp get() = sdpValue()
 /**
  * **Scalable sp** that also respects the user's font-size (accessibility)
  * setting. Same automatic frame mapping as [Sdp], clamped to the text range of
- * [SDPConfig.setTextScaleRange] (default 0.9–1.1) so the M3 type scale stays intact.
+ * [SDPConfig.setTextScaleRange] (default 0.9–1.3) so the M3 type scale stays intact.
  */
-@get:Stable
-val Int.RSsp: TextUnit get() = rsspValue()
-
-@get:Stable
-val Float.RSsp: TextUnit get() = rsspValue()
-
-@get:Stable
-val Double.RSsp: TextUnit get() = rsspValue()
-
-/**
- * Like [RSsp] but **ignores the user's font-size setting** (the font scale is
- * divided out), which Material 3 / WCAG do not allow for readable text.
- */
-@Deprecated(
-    "Ignores the user's font-size (accessibility) setting, which Material 3 / WCAG require text to respect. Use RSsp.",
-    ReplaceWith("this.RSsp"),
-)
 @get:Stable
 val Int.Ssp: TextUnit get() = sspValue()
 
-@Deprecated(
-    "Ignores the user's font-size (accessibility) setting, which Material 3 / WCAG require text to respect. Use RSsp.",
-    ReplaceWith("this.RSsp"),
-)
 @get:Stable
 val Float.Ssp: TextUnit get() = sspValue()
 
-@Deprecated(
-    "Ignores the user's font-size (accessibility) setting, which Material 3 / WCAG require text to respect. Use RSsp.",
-    ReplaceWith("this.RSsp"),
-)
 @get:Stable
 val Double.Ssp: TextUnit get() = sspValue()
+
+/**
+ * Like [Ssp] but **ignores the user's font-size setting** (the font scale is
+ * divided out), which Material 3 / WCAG do not allow for readable text.
+ */
+@Deprecated(
+    "Ignores the user's font-size (accessibility) setting, which Material 3 / WCAG require text to respect. Use Ssp.",
+    ReplaceWith("this.Ssp"),
+)
+@get:Stable
+val Int.RSsp: TextUnit get() = rsspValue()
+
+@Deprecated(
+    "Ignores the user's font-size (accessibility) setting, which Material 3 / WCAG require text to respect. Use Ssp.",
+    ReplaceWith("this.Ssp"),
+)
+@get:Stable
+val Float.RSsp: TextUnit get() = rsspValue()
+
+@Deprecated(
+    "Ignores the user's font-size (accessibility) setting, which Material 3 / WCAG require text to respect. Use Ssp.",
+    ReplaceWith("this.Ssp"),
+)
+@get:Stable
+val Double.RSsp: TextUnit get() = rsspValue()
 
 // ── Context-based versions (exact per window) ───────────────────────────────
 
@@ -100,6 +101,6 @@ val Double.Ssp: TextUnit get() = sspValue()
 fun Number.getSdp(context: Context): Float =
     layoutDp(toDouble(), context.resources.configuration.smallestScreenWidthDp).toFloat()
 
-/** [RSsp] for the window of [context], in sp (the user's font scale applies on top). */
+/** [Ssp] for the window of [context], in sp (the user's font scale applies on top). */
 fun Number.getSsp(context: Context): Float =
     textSp(toDouble(), context.resources.configuration.smallestScreenWidthDp).toFloat()

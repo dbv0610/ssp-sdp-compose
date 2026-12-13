@@ -7,7 +7,7 @@ import kotlin.math.roundToLong
 
 /**
  * Global scaling settings, tuned for **Material 3** out of the box.
- * **Nothing has to be called**: just write `16.Sdp`, `14.RSsp`.
+ * **Nothing has to be called**: just write `16.Sdp`, `14.Ssp`.
  *
  * ## Automatic Figma frame mapping
  *
@@ -26,12 +26,14 @@ import kotlin.math.roundToLong
  *
  * ```
  * sw < ref    scale = 1 − (1 − sw / ref) × smallScreenRate   (0.5)
- * sw ≥ ref    scale = 1 + (sw − ref) / ref × largeScreenRate (0.1)
+ * ref ≤ sw    scale = sw / ref   up to 480 (phones only: tablets keep
+ *             their frame 1:1), so a 480dp phone keeps the 412 frame's proportions
+ * beyond      growth damped by largeScreenRate (0.1)
  * Sdp  = round(value × scale, 0.5dp)
- * RSsp = value × clamp(scale, 0.9, 1.1) sp   (× the user's font size)
+ * Ssp = value × clamp(scale, 0.9, 1.3) sp   (× the user's font size)
  * ```
  *
- * Compact examples: 360 → 0.94 · 384 → 0.97 · 393 → 0.98 · 412 → 1.00.
+ * Compact examples: 360 → 0.94 · 384 → 0.97 · 393 → 0.98 · 412 → 1.00 · 480 → 1.17.
  *
  * Material 3 changes the *layout* between classes (navigation rail, panes), so
  * values are expected to come from the frame of the matching class. If your
@@ -54,16 +56,19 @@ object SDPConfig {
     /** M3 window size class boundary Medium → Expanded (dp). */
     const val MATERIAL3_EXPANDED_WIDTH: Double = 840.0
 
+    /** Largest phone smallest width (dp) that still grows proportionally from the Compact frame. */
+    private const val COMPACT_PROPORTIONAL_END: Double = 480.0
+
     private var autoFrames by mutableStateOf(true)
     private var compactFrame by mutableStateOf(MATERIAL3_COMPACT_WIDTH)
     private var mediumFrame by mutableStateOf(MATERIAL3_MEDIUM_FRAME)
     private var expandedFrame by mutableStateOf(MATERIAL3_EXPANDED_FRAME)
     private var baseRatio by mutableStateOf(MATERIAL3_COMPACT_WIDTH)
-    private var breakpointDp by mutableStateOf<Double?>(null) // null = same as the reference
+    private var breakpointDp by mutableStateOf<Double?>(null) // null = end of the window class
     private var shrinkRate by mutableStateOf(0.5)
     private var growRate by mutableStateOf(0.1)
     private var minTextScale by mutableStateOf(0.9)
-    private var maxTextScale by mutableStateOf(1.1)
+    private var maxTextScale by mutableStateOf(1.3)
     private var roundingStepDp by mutableStateOf(0.5)
     private var legacyIntuit by mutableStateOf(false)
 
@@ -78,7 +83,7 @@ object SDPConfig {
         shrinkRate = 0.5
         growRate = 0.1
         minTextScale = 0.9
-        maxTextScale = 1.1
+        maxTextScale = 1.3
         roundingStepDp = 0.5
         legacyIntuit = false
     }
@@ -132,8 +137,10 @@ object SDPConfig {
     }
 
     /**
-     * Smallest width in dp above which growth is damped by [setLargeScreenRate].
-     * Default: the reference width itself.
+     * Smallest width in dp above which growth is damped by [setLargeScreenRate];
+     * below it sizes grow proportionally from the reference. Default: 480 for
+     * phones (Compact); the reference itself for tablets and when
+     * [setScalingRatio] is used.
      */
     fun setLargeScreenBreakpoint(dp: Double) {
         if (dp > 0) breakpointDp = dp
@@ -149,7 +156,7 @@ object SDPConfig {
         if (rate in 0.0..1.0) growRate = rate
     }
 
-    /** Clamps the text scale (`ssp`, `Ssp`, `RSsp`, typography) to `min..max`. Default `0.9..1.1`. */
+    /** Clamps the text scale (`ssp`, `RSsp`, `Ssp`, typography) to `min..max`. Default `0.9..1.3`. */
     fun setTextScaleRange(min: Double, max: Double) {
         if (min in 0.0..max) {
             minTextScale = min
@@ -163,7 +170,7 @@ object SDPConfig {
     }
 
     /**
-     * Makes the Android-only `Sdp` / `Ssp` / `RSsp` / `getSdp` / `getSsp` behave
+     * Makes the Android-only `Sdp` / `RSsp` / `Ssp` / `getSdp` / `getSsp` behave
      * exactly like intuit/sdp (`n × floor30(sw) / 300`) instead of Material 3.
      * Only for migrating screens that were tuned against intuit. Default false.
      */
@@ -185,13 +192,17 @@ object SDPConfig {
 
     /** Layout scale for a window whose smallest side is [screenDp]. */
     internal fun scaleFactor(screenDp: Double, baseDp: Double = referenceFor(screenDp)): Double {
-        val breakpoint = maxOf(breakpointDp ?: baseDp, baseDp)
+        val breakpoint = maxOf(breakpointDp ?: classEnd(screenDp, baseDp), baseDp)
         return when {
             screenDp < baseDp -> 1.0 - (1.0 - screenDp / baseDp) * shrinkRate
             screenDp <= breakpoint -> screenDp / baseDp
             else -> (breakpoint + (screenDp - breakpoint) * growRate) / baseDp
         }
     }
+
+    /** Default breakpoint: phones grow proportionally up to 480dp; tablets stay close to their frame. */
+    private fun classEnd(screenDp: Double, baseDp: Double): Double =
+        if (autoFrames && screenDp < MATERIAL3_MEDIUM_WIDTH) COMPACT_PROPORTIONAL_END else baseDp
 
     /** Text scale: [scaleFactor] clamped to the configured text range. */
     internal fun textScaleFactor(screenDp: Double): Double =

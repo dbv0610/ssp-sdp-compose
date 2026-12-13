@@ -54,7 +54,7 @@ Write the number you read in Figma. That's it.
 Modifier.padding(16.Sdp)          // non-composable: usable anywhere
 Modifier.size(120.sdp, 48.sdp)    // composable
 Text("Hi", fontSize = 14.ssp)     // composable, respects the user's font size
-Text("Hi", fontSize = 14.RSsp)    // non-composable, respects the user's font size
+Text("Hi", fontSize = 14.Ssp)     // non-composable, respects the user's font size
 ```
 
 No `SDPConfig` call, no theme, no initializer: the library maps every value to
@@ -68,15 +68,16 @@ smallest side `sw` (so rotating a phone does not change sizes):
 
 | Window `sw` | M3 class | Figma frame used | `16.Sdp` on… |
 |---|---|---|---|
-| < 600 | Compact | **412 × 917** | 360 → 15 · 384 → 15.5 · 393 → 15.5 · **412 → 16** · 480 → 16.5 |
+| < 600 | Compact | **412 × 917** | 360 → 15 · 384 → 15.5 · 393 → 15.5 · **412 → 16** · 480 → 18.5 |
 | 600 – 839 | Medium | **700 × 840** | 600 → 15 · 673 (foldable) → 15.5 · **700 → 16** · 800 → 16.5 |
 | ≥ 840 | Expanded | **1280 × 800** | **800+ → 16** · 1000 → 16.5 |
 
 ```
 sw < ref    scale = 1 − (1 − sw / ref) × 0.5
-sw ≥ ref    scale = 1 + (sw − ref) / ref × 0.1
+sw ≥ ref    scale = sw / ref                    phones only, up to sw 480
+beyond      growth damped: × 0.1 per extra dp   (tablets: from their frame)
 layout = round(value × scale, 0.5dp)
-text   = value × clamp(scale, 0.9, 1.1) sp    (× the user's font size)
+text   = value × clamp(scale, 0.9, 1.3) sp    (× the user's font size)
 ```
 
 Material 3 changes the **layout** between classes (navigation rail, two panes),
@@ -90,19 +91,19 @@ only has the phone frame, see [Configuration](#configuration).
 | `Int/Float/Double.sdp` | ✓ | ✓ | layout `Dp` |
 | `Int/Float/Double.ssp` | ✓ | ✓ | text `sp`, respects font size |
 | `Int/Float/Double.Sdp` | ✗ (Android) | ✓ follows the current activity | layout `Dp` |
-| `Int/Float/Double.RSsp` | ✗ (Android) | ✓ follows the current activity | text `sp`, respects font size |
-| `Int/Float/Double.Ssp` | ✗ (Android) | ✓ | **Deprecated**: ignores the user's font size (accessibility). Use `RSsp` |
+| `Int/Float/Double.Ssp` | ✗ (Android) | ✓ follows the current activity | text `sp`, respects font size |
+| `Int/Float/Double.RSsp` | ✗ (Android) | ✓ | **Deprecated**: ignores the user's font size (accessibility). Use `Ssp` |
 | `Number.getSdp(context)` / `getSsp(context)` | ✗ (Android) | exact for that context's window | returns `Float` |
 | `TextStyle.scaled()`, `Typography.scaled()` | ✓ | ✓ | scales fontSize + lineHeight + letterSpacing |
 | `SdpMaterialTheme { }` | ✓ | ✓ | optional, `MaterialTheme` with mapped typography |
 | `ScaledMaterialTypography { }` | ✓ | ✓ | optional, maps the typography of the theme you already have |
 
-`Sdp`/`sdp` and `RSsp`/`ssp` give the same values; the capitalised ones are not
+`Sdp`/`sdp` and `Ssp`/`ssp` give the same values; the capitalised ones are not
 `@Composable`, so they also work in default parameters, plain classes and drawing code.
 
 ### Typography (optional)
 
-Text that you size yourself with `.ssp` / `.RSsp` needs nothing else. Only the
+Text that you size yourself with `.ssp` / `.Ssp` needs nothing else. Only the
 `MaterialTheme.typography.*` styles need a hook, and you choose where:
 
 ```kotlin
@@ -127,12 +128,12 @@ val title = AppTextStyles.title.scaled()
 
 - **Split screen, freeform / desktop windowing, fold/unfold, external displays**:
   every API reads the size of the window, not of the physical display, and
-  updates live: `sdp`/`ssp` through `LocalConfiguration`; `Sdp`/`RSsp` through
+  updates live: `sdp`/`ssp` through `LocalConfiguration`; `Sdp`/`Ssp` through
   the current activity's configuration (snapshot state, so composables that
   read them recompose even if the activity handles configuration changes itself).
 - **Rotation** does not change sizes (`smallestScreenWidthDp`).
 - **Two activities of your app visible at once** (two windows or two displays):
-  `Sdp`/`RSsp` hold one value per process and follow the last resumed activity.
+  `Sdp`/`Ssp` hold one value per process and follow the last resumed activity.
   Use `sdp`/`ssp` or `getSdp(activity)` in that case; they are exact per window.
 - Layout adaptation stays your job: pair with M3 adaptive
   (`currentWindowAdaptiveInfo()`, `NavigationSuiteScaffold`, `ListDetailPaneScaffold`).
@@ -141,7 +142,7 @@ val title = AppTextStyles.title.scaled()
 
 ## Android only — `com.sdp.ssp:android`
 
-Package: **`com.sdp.ssp.android`**: the same `Sdp`, `RSsp`, `Ssp`, `getSdp`,
+Package: **`com.sdp.ssp.android`**: the same `Sdp`, `Ssp`, `RSsp`, `getSdp`,
 `getSsp` and `SDPConfig` as the `kmp` module, without the Compose Multiplatform
 dependency, plus the screen utilities below.
 
@@ -197,21 +198,26 @@ SDPConfig.setDesignFrames(compactDp = 360.0, mediumDp = 700.0, expandedDp = 800.
 
 SDPConfig.setSmallScreenRate(0.5)         // 1.0 = proportional, 0.0 = never shrink
 SDPConfig.setLargeScreenRate(0.1)         // 1.0 = proportional, 0.0 = never grow
-SDPConfig.setLargeScreenBreakpoint(480.0) // optional: grow linearly up to this sw
-SDPConfig.setTextScaleRange(0.9, 1.1)     // clamp for text
+SDPConfig.setLargeScreenBreakpoint(480.0) // grow linearly up to this sw (default: end of the class)
+SDPConfig.setTextScaleRange(0.9, 1.3)     // clamp for text
 SDPConfig.setRoundingStep(0.5)            // layout rounding in dp, 0 = off
 
-SDPConfig.setLegacyIntuitScaling(true)    // Sdp/Ssp/RSsp exactly like intuit/sdp (n × sw / 300)
+SDPConfig.setLegacyIntuitScaling(true)    // Sdp/RSsp/Ssp exactly like intuit/sdp (n × sw / 300)
 SDPConfig.useLinearScaling(360.0)         // fully proportional from one width (not M3)
 SDPConfig.useMaterial3Defaults()          // back to the defaults after changing them
 ```
 
 ### Migrating from 1.x
 
-2.0 maps sizes to the M3 Figma frames by default. `Sdp`/`RSsp`/`Ssp` used to
+2.0 maps sizes to the M3 Figma frames by default. `Sdp`/`Ssp`/`RSsp` used to
 follow intuit/sdp (×1.2 on 360dp phones, ×2–2.6 on tablets). To keep the old
-values: `SDPConfig.setLegacyIntuitScaling(true)` for `Sdp`/`RSsp`/`Ssp`, and
+values: `SDPConfig.setLegacyIntuitScaling(true)` for `Sdp`/`Ssp`/`RSsp`, and
 `SDPConfig.useLinearScaling(360.0)` for `sdp`/`ssp`.
+
+**`Ssp` and `RSsp` swapped names**: `Ssp` now respects the user's font size
+(it was `RSsp`), and `RSsp` is the deprecated one that ignores it (it was `Ssp`).
+Replace `RSsp` with `Ssp` in your code; old `Ssp` calls now get a deprecation
+warning with a quick-fix.
 
 ---
 

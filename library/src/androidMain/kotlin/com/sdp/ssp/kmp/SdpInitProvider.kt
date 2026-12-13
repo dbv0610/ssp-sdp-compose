@@ -17,7 +17,7 @@ import androidx.core.util.Consumer
 import java.lang.ref.WeakReference
 
 /**
- * Window metrics used by the non-composable `Sdp` / `Ssp` / `RSsp`.
+ * Window metrics used by the non-composable `Sdp` / `RSsp` / `Ssp`.
  *
  * Multi-window aware: follows the **current activity's** configuration (its own
  * window in split screen, freeform / desktop windowing, foldable inner/outer
@@ -73,8 +73,8 @@ internal object SdpRuntime {
 }
 
 /**
- * Auto-initializes [SdpRuntime] and tracks the current activity so [Sdp], [Ssp]
- * and [RSsp] resolve against the current window. Registered in the library
+ * Auto-initializes [SdpRuntime] and tracks the current activity so [Sdp], [RSsp]
+ * and [Ssp] resolve against the current window. Registered in the library
  * manifest: no setup code required.
  */
 class SdpInitProvider : ContentProvider() {

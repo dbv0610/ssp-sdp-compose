@@ -28,7 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import com.sdp.ssp.kmp.RSsp
+import com.sdp.ssp.kmp.Ssp
 import com.sdp.ssp.kmp.SdpMaterialTheme
 import com.sdp.ssp.kmp.Sdp
 import com.sdp.ssp.kmp.sdp
@@ -84,7 +84,7 @@ fun SampleScreen() {
                             .background(Color(0xFF1565C0)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("${value}.Sdp", color = Color.White, fontSize = 9.RSsp)
+                        Text("${value}.Sdp", color = Color.White, fontSize = 9.Ssp)
                     }
                     Box(
                         modifier = Modifier
@@ -99,13 +99,13 @@ fun SampleScreen() {
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.sdp))
 
-            SectionLabel("RSsp (non-composable)  vs  ssp (composable)")
+            SectionLabel("Ssp (non-composable)  vs  ssp (composable)")
             listOf(12, 16, 24, 32).forEach { value ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.sdp)
                 ) {
-                    Text(text = "${value}.RSsp", fontSize = value.RSsp, color = Color(0xFF1565C0))
+                    Text(text = "${value}.Ssp", fontSize = value.Ssp, color = Color(0xFF1565C0))
                     Text(text = "${value}.ssp", fontSize = value.ssp, color = Color(0xFF2E7D32))
                 }
             }
