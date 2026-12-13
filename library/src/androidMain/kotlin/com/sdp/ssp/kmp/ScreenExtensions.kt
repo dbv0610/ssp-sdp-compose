@@ -6,7 +6,6 @@ import android.util.Size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.window.layout.WindowMetricsCalculator
@@ -44,11 +43,11 @@ fun getScreenHeight(): Int = getScreenSize().height
 
 /** Width of the display area in pixels, from the composition's resources. */
 @Composable
-fun getScreenWidthInPx(): Int = LocalResources.current.displayMetrics.widthPixels
+fun getScreenWidthInPx(): Int = LocalContext.current.resources.displayMetrics.widthPixels
 
 /** Height of the display area in pixels, from the composition's resources. */
 @Composable
-fun getScreenHeightInPx(): Int = LocalResources.current.displayMetrics.heightPixels
+fun getScreenHeightInPx(): Int = LocalContext.current.resources.displayMetrics.heightPixels
 
 /** Physical diagonal size of the screen in inches. */
 fun getScreenSizeInInches(context: Context): Double {

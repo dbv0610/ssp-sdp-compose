@@ -1,7 +1,7 @@
 # SDP SSP — Scalable Size Units for Compose
 
-Screen-size-aware `dp` and `sp` units for Jetpack Compose and Compose Multiplatform.  
-Sizes scale continuously with the device's actual screen so your UI looks consistent across all phones, tablets, and desktops.
+Screen-size-aware `dp` and `sp` units for Jetpack Compose and Compose Multiplatform, **tuned for Material 3 and multi-window apps**.
+Values match the M3 Design Kit in Figma (Android Compact frame 412×917) on every phone, while tablets, foldables and desktop windows get *more layout*, not *bigger components*, as Material 3 recommends.
 
 ---
 
@@ -46,99 +46,113 @@ implementation("com.github.dbv0610.ssp-sdp-compose:android:<version>")
 
 ---
 
-## Compose Multiplatform — `com.sdp.ssp:kmp`
+## Usage — nothing to set up
 
-Package: **`com.sdp.ssp.kmp`**
-
-### Initialize once at app start
+Write the number you read in Figma. That's it.
 
 ```kotlin
-import com.sdp.ssp.kmp.SDPConfig
-
-class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        SDPConfig.setScalingRatio(360.0) // your design baseline in dp (default: 360)
-    }
-}
+Modifier.padding(16.Sdp)          // non-composable: usable anywhere
+Modifier.size(120.sdp, 48.sdp)    // composable
+Text("Hi", fontSize = 14.ssp)     // composable, respects the user's font size
+Text("Hi", fontSize = 14.RSsp)    // non-composable, respects the user's font size
 ```
 
-### Extensions
+No `SDPConfig` call, no theme, no initializer: the library maps every value to
+the current window automatically.
 
-```kotlin
-import com.sdp.ssp.kmp.sdp  // layout
-import com.sdp.ssp.kmp.ssp  // text
+### Automatic Material 3 Figma frame mapping
 
-@Composable
-fun MyScreen() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.sdp),
-        verticalArrangement = Arrangement.spacedBy(12.sdp)
-    ) {
-        Box(modifier = Modifier.size(120.sdp, 48.sdp)) {
-            Text(text = "Hello", fontSize = 14.ssp)
-        }
-    }
-}
-```
+The M3 Design Kit has one frame per window size class. Each value is mapped from
+the frame of the class the current window belongs to, using the window's
+smallest side `sw` (so rotating a phone does not change sizes):
 
-Also available on the **Android target only** — computed in pure Kotlin from the device configuration, **not `@Composable`**, so it works anywhere (default parameter values, plain classes, drawing code, …):
-
-```kotlin
-import com.sdp.ssp.kmp.Sdp  // layout  (Int only)
-import com.sdp.ssp.kmp.Ssp  // text    (Int only)
-
-Box(modifier = Modifier.size(120.Sdp, 48.Sdp)) {
-    Text(text = "Hello", fontSize = 14.Ssp)
-}
-
-// also fine outside composition:
-data class Style(val padding: Dp = 16.Sdp)
-```
-
-### Extension reference
-
-| Extension | Receiver | Returns | Notes |
+| Window `sw` | M3 class | Figma frame used | `16.Sdp` on… |
 |---|---|---|---|
-| `.sdp` | `Int`, `Float`, `Double` | `Dp` | Layout size, scales with screen |
-| `.ssp` | `Int`, `Float`, `Double` | `TextUnit` | Text size, scales with screen + font accessibility |
-| `.Sdp` | `Int` | `Dp` | Android only — non-composable, identical to intuit/sdp (30dp buckets) |
-| `.Ssp` | `Int` | `TextUnit` | Android only — non-composable, ignores system font scale |
+| < 600 | Compact | **412 × 917** | 360 → 15 · 384 → 15.5 · 393 → 15.5 · **412 → 16** · 480 → 16.5 |
+| 600 – 839 | Medium | **700 × 840** | 600 → 15 · 673 (foldable) → 15.5 · **700 → 16** · 800 → 16.5 |
+| ≥ 840 | Expanded | **1280 × 800** | **800+ → 16** · 1000 → 16.5 |
+
+```
+sw < ref    scale = 1 − (1 − sw / ref) × 0.5
+sw ≥ ref    scale = 1 + (sw − ref) / ref × 0.1
+layout = round(value × scale, 0.5dp)
+text   = value × clamp(scale, 0.9, 1.1) sp    (× the user's font size)
+```
+
+Material 3 changes the **layout** between classes (navigation rail, two panes),
+so on tablets you write the values of the Medium/Expanded frames. If your design
+only has the phone frame, see [Configuration](#configuration).
+
+### APIs
+
+| API | Composable? | Per window, live on resize | Notes |
+|---|---|---|---|
+| `Int/Float/Double.sdp` | ✓ | ✓ | layout `Dp` |
+| `Int/Float/Double.ssp` | ✓ | ✓ | text `sp`, respects font size |
+| `Int/Float/Double.Sdp` | ✗ (Android) | ✓ follows the current activity | layout `Dp` |
+| `Int/Float/Double.RSsp` | ✗ (Android) | ✓ follows the current activity | text `sp`, respects font size |
+| `Int/Float/Double.Ssp` | ✗ (Android) | ✓ | **Deprecated**: ignores the user's font size (accessibility). Use `RSsp` |
+| `Number.getSdp(context)` / `getSsp(context)` | ✗ (Android) | exact for that context's window | returns `Float` |
+| `TextStyle.scaled()`, `Typography.scaled()` | ✓ | ✓ | scales fontSize + lineHeight + letterSpacing |
+| `SdpMaterialTheme { }` | ✓ | ✓ | optional, `MaterialTheme` with mapped typography |
+| `ScaledMaterialTypography { }` | ✓ | ✓ | optional, maps the typography of the theme you already have |
+
+`Sdp`/`sdp` and `RSsp`/`ssp` give the same values; the capitalised ones are not
+`@Composable`, so they also work in default parameters, plain classes and drawing code.
+
+### Typography (optional)
+
+Text that you size yourself with `.ssp` / `.RSsp` needs nothing else. Only the
+`MaterialTheme.typography.*` styles need a hook, and you choose where:
+
+```kotlin
+// a) You have no theme yet
+SdpMaterialTheme(colorScheme = myColors) { App() }
+
+// b) You already have your own theme: add .scaled() to its typography
+MaterialTheme(colorScheme = AppColors, shapes = AppShapes, typography = AppTypography.scaled()) { App() }
+
+// c) You can't / don't want to touch the theme: wrap the content inside it
+AppTheme {
+    ScaledMaterialTypography { App() }   // keeps colors/shapes, never scales twice
+}
+
+// d) Your own design system (no MaterialTheme): size styles with ssp or scaled()
+val title = AppTextStyles.title.scaled()
+```
+
+---
+
+## Multi-window, foldables and multiple displays
+
+- **Split screen, freeform / desktop windowing, fold/unfold, external displays**:
+  every API reads the size of the window, not of the physical display, and
+  updates live: `sdp`/`ssp` through `LocalConfiguration`; `Sdp`/`RSsp` through
+  the current activity's configuration (snapshot state, so composables that
+  read them recompose even if the activity handles configuration changes itself).
+- **Rotation** does not change sizes (`smallestScreenWidthDp`).
+- **Two activities of your app visible at once** (two windows or two displays):
+  `Sdp`/`RSsp` hold one value per process and follow the last resumed activity.
+  Use `sdp`/`ssp` or `getSdp(activity)` in that case; they are exact per window.
+- Layout adaptation stays your job: pair with M3 adaptive
+  (`currentWindowAdaptiveInfo()`, `NavigationSuiteScaffold`, `ListDetailPaneScaffold`).
 
 ---
 
 ## Android only — `com.sdp.ssp:android`
 
-Package: **`com.sdp.ssp.android`**
+Package: **`com.sdp.ssp.android`**: the same `Sdp`, `RSsp`, `Ssp`, `getSdp`,
+`getSsp` and `SDPConfig` as the `kmp` module, without the Compose Multiplatform
+dependency, plus the screen utilities below.
 
-### Sdp / Ssp extensions (non-composable — usable anywhere)
-
-```kotlin
-import com.sdp.ssp.android.Sdp
-import com.sdp.ssp.android.Ssp
-
-@Composable
-fun MyScreen() {
-    Box(
-        modifier = Modifier
-            .size(120.Sdp, 48.Sdp)
-            .padding(16.Sdp)
-    ) {
-        Text(text = "Hello", fontSize = 14.Ssp)
-    }
-}
-```
-
-### Non-Composable (View / ViewModel)
+### Exact per-window values outside Compose
 
 ```kotlin
 import com.sdp.ssp.android.getSdp
 import com.sdp.ssp.android.getSsp
 
-val layoutDp = 120.getSdp(context)  // Float
-val textSp   = 14.getSsp(context)   // Float
+val layoutDp = 120.getSdp(activity)  // Float, dp
+val textSp   = 14.getSsp(activity)   // Float, sp
 ```
 
 ### Screen utilities
@@ -166,45 +180,38 @@ val navBar   : Int    = context.navigationBarHeight
 
 ---
 
-## How it works
-
-### Layout — `sdp` / `Sdp`
-
-```
-result_dp = value × min(screenWidthDp, screenHeightDp) / scalingRatio
-```
-
-| Screen | `120.sdp` result |
-|---|---|
-| 360 dp (baseline) | 120 dp |
-| 480 dp | 160 dp |
-| 720 dp | 240 dp |
-
-### Text — `ssp` / `Ssp`
-
-Same formula but the value is returned as **`sp`**, so the system's accessibility font-scale is automatically applied on top:
-
-```
-result_sp = value × min(screenWidthDp, screenHeightDp) / scalingRatio
-```
 
 ---
 
 ## Configuration
 
-```kotlin
-SDPConfig.setScalingRatio(360.0)
-```
-
-Set this to the screen width in dp that your design was created for. The default is `360`. Increase to shrink all sizes; decrease to grow them.
-
-These settings apply to `sdp` / `ssp` (`Sdp` / `Ssp` / `RSsp` always match intuit exactly). By default sizes are **exactly proportional** to the screen (small phones shrink, tablets grow by the same ratio), so the layout keeps the same proportions everywhere. If you prefer tablets to show *more content* rather than *bigger content*, damp the growth:
+**Optional.** The defaults are the Material 3 mapping above. Call once, e.g. in
+`Application.onCreate`; values are Compose state, so changes recompose.
 
 ```kotlin
-SDPConfig.setLargeScreenBreakpoint(480.0) // smallest width (dp) where damping starts
-SDPConfig.setLargeScreenRate(0.5)         // 1.0 = proportional (default), 0.0 = stop growing
-SDPConfig.setSmallScreenRate(1.0)         // same idea below the design width
+// The design only has the phone frame: one reference for every window size
+SDPConfig.setScalingRatio(412.0)
+
+// Your Figma frames are not the M3 kit sizes (smallest side of each frame)
+SDPConfig.setDesignFrames(compactDp = 360.0, mediumDp = 700.0, expandedDp = 800.0)
+
+SDPConfig.setSmallScreenRate(0.5)         // 1.0 = proportional, 0.0 = never shrink
+SDPConfig.setLargeScreenRate(0.1)         // 1.0 = proportional, 0.0 = never grow
+SDPConfig.setLargeScreenBreakpoint(480.0) // optional: grow linearly up to this sw
+SDPConfig.setTextScaleRange(0.9, 1.1)     // clamp for text
+SDPConfig.setRoundingStep(0.5)            // layout rounding in dp, 0 = off
+
+SDPConfig.setLegacyIntuitScaling(true)    // Sdp/Ssp/RSsp exactly like intuit/sdp (n × sw / 300)
+SDPConfig.useLinearScaling(360.0)         // fully proportional from one width (not M3)
+SDPConfig.useMaterial3Defaults()          // back to the defaults after changing them
 ```
+
+### Migrating from 1.x
+
+2.0 maps sizes to the M3 Figma frames by default. `Sdp`/`RSsp`/`Ssp` used to
+follow intuit/sdp (×1.2 on 360dp phones, ×2–2.6 on tablets). To keep the old
+values: `SDPConfig.setLegacyIntuitScaling(true)` for `Sdp`/`RSsp`/`Ssp`, and
+`SDPConfig.useLinearScaling(360.0)` for `sdp`/`ssp`.
 
 ---
 
@@ -214,8 +221,8 @@ The repo ships an IntelliJ/Android Studio plugin (`idea-plugin/`) that renders t
 computed value right at the call site as an inlay hint:
 
 ```kotlin
-Modifier.paddingBottom(12.Sdp)   // shown in the editor as: 12.Sdp 420 ×1.4 → 16.8dp
-Text("Hi", fontSize = 14.ssp)    // shown in the editor as: 14.ssp 420 ×1.17 → 16.33sp
+Modifier.padding(16.Sdp)        // shown as: 16.Sdp 412 ×1 → 16dp
+Text("Hi", fontSize = 14.ssp)   // shown as: 14.ssp 412 ×1 → 14sp
 ```
 
 Build and install:
@@ -223,8 +230,8 @@ Build and install:
 1. `./gradlew -p idea-plugin buildPlugin`
 2. In Android Studio: **Settings | Plugins | ⚙ | Install Plugin from Disk…** and pick
    `idea-plugin/build/distributions/sdp-ssp-inlay-hints-<version>.zip`
-3. The device width used for the computation defaults to **420dp**; change it in
-   **Settings | Tools | SDP/SSP Hints** to see the values for your device.
+3. **Settings | Tools | SDP/SSP Hints**: device width (default **412dp**) and a mirror of
+   your `SDPConfig` values (defaults = Material 3 frame mapping), so the hints match your app.
 
 ---
 
@@ -238,4 +245,18 @@ Build and install:
 | JVM Desktop | ✓ | — |
 | Wasm (browser) | ✓ | — |
 
-**Minimum Android SDK:** 24
+### Compatibility
+
+Built with the latest tooling, published with the **lowest** dependency versions
+the code needs, so it never forces your app to upgrade:
+
+| | `com.sdp.ssp:android` | `com.sdp.ssp:kmp` |
+|---|---|---|
+| Runs on (minSdk) | Android 7.0 (API 24)+ | Android 7.0 (API 24)+ |
+| Your app's compileSdk | 34+ | 34+ |
+| Jetpack Compose / Compose Multiplatform | 1.7+ | 1.7+ |
+| Your app's Kotlin | **2.1+** | 2.4+ (Kotlin/Native and Wasm klibs need it) |
+
+If your app already uses a newer Compose, Gradle simply resolves to your version.
+
+**Built with:** Kotlin 2.4.21, AGP 9.1.1, Gradle 9.3.1, Compose Multiplatform plugin 1.13.0, JDK 21.

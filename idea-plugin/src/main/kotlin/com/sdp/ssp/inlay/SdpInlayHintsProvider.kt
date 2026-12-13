@@ -28,17 +28,18 @@ import kotlin.math.floor
 
 /**
  * Shows the computed dp/sp value inline after sdp/ssp extension usages, e.g.
- * `12.Sdp` -> `12.Sdp 420 ×1.4 → 16.8dp` (width × scale → value, for the
- * device width configured in Settings | Tools | SDP/SSP Hints, default 420dp).
+ * `12.sdp` -> `12.sdp 412 ×1 → 12dp` (width × scale → value, for the
+ * device width configured in Settings | Tools | SDP/SSP Hints, default 412dp = M3 Compact frame).
  *
  * Besides literals, the receiver value is also inferred (PSI-only, no
  * resolve) from local `val`s with literal initializers, lambda parameters
  * fed by literal collections (`listOf(40, 80).forEach { it.Sdp }`, shown as
  * `→ 56/112dp`), and `for`-loop variables over literal collections.
  *
- * Two formulas, matching the library:
- *  - `Sdp` / `Ssp` / `RSsp` (resource-bucket API): n x bucket(sw) / 300
- *  - `sdp` / `ssp` (multiplatform API):            n x sw / 360
+ * All of `sdp` / `ssp` / `Sdp` / `Ssp` / `RSsp` follow the SDPConfig curve mirrored
+ * from the settings (M3 defaults: automatic Figma frame mapping 412 / 700 / 800,
+ * shrink 0.5, grow 0.1, text clamped to 0.9..1.1, layout rounded to 0.5dp).
+ * With "legacy intuit" on, `Sdp` / `Ssp` / `RSsp` use n x bucket(sw) / 300.
  */
 class SdpInlayHintsProvider : InlayHintsProvider {
 
@@ -56,14 +57,17 @@ class SdpInlayHintsProvider : InlayHintsProvider {
             if (name !in NAMES) return
             val values = resolveValues(element.receiverExpression) ?: return
 
-            val width = SdpSettings.getInstance().deviceWidthDp
-            val scaled = values.mapNotNull { scaledValue(name, it, width) }
+            val settings = SdpSettings.getInstance()
+            val width = settings.deviceWidthDp
+            val scaled = values.mapNotNull { scaledValue(settings, name, it, width) }
             if (scaled.isEmpty()) return
 
             val unit = if (name == "Sdp" || name == "sdp") "dp" else "sp"
-            val scale = when (name) {
-                "sdp", "ssp" -> width / 360.0
-                else -> bucketScale(width)
+            val legacy = settings.state.legacyIntuit && name != "sdp" && name != "ssp"
+            val scale = when {
+                legacy -> settings.intuitScale(width)
+                unit == "dp" -> settings.scaleFactor(width.toDouble())
+                else -> settings.textScaleFactor(width.toDouble())
             }
             val shown = scaled.take(MAX_SHOWN).joinToString("/") { formatNumber(it) }
             val suffix = if (scaled.size > MAX_SHOWN) "…" else ""
@@ -198,30 +202,14 @@ class SdpInlayHintsProvider : InlayHintsProvider {
 
         // ── value computation ────────────────────────────────────────────────
 
-        private fun scaledValue(name: String, value: Double, width: Int): Double? {
-            val intValue = if (value == floor(value)) value.toInt() else null
-            return when (name) {
-                // Resource-bucket API (Android): only Int receivers, limited ranges.
-                "Sdp", "Ssp" -> intValue?.let { n ->
-                    if (n in 1..600 || n in -60..-1) n * bucketScale(width) else n.toDouble()
-                }
-                "RSsp" -> intValue?.let { n ->
-                    if (n in 1..100) n * bucketScale(width) else n.toDouble()
-                }
-                // Multiplatform API: continuous scaling, any numeric receiver.
-                "sdp", "ssp" -> value * width / 360.0
-                else -> null
+        private fun scaledValue(settings: SdpSettings, name: String, value: Double, width: Int): Double? {
+            val legacy = settings.state.legacyIntuit && name != "sdp" && name != "ssp"
+            return when {
+                name !in NAMES -> null
+                legacy -> value * settings.intuitScale(width)
+                name == "Sdp" || name == "sdp" -> settings.roundDp(value * settings.scaleFactor(width.toDouble()))
+                else -> value * settings.textScaleFactor(width.toDouble())
             }
-        }
-
-        /**
-         * The resource dimens exist in 30dp buckets from sw300 to sw1080; below
-         * sw300 the default bucket (scale 1.0) applies.
-         */
-        private fun bucketScale(width: Int): Double {
-            if (width < 300) return 1.0
-            val bucket = minOf(1080, width / 30 * 30)
-            return bucket / 300.0
         }
 
         private fun formatNumber(value: Double): String {
