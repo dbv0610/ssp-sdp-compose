@@ -77,20 +77,22 @@ fun Int.pxToDp(): Dp = with(LocalDensity.current) { this@pxToDp.toDp() }
 fun Float.pxToDp(): Dp = with(LocalDensity.current) { this@pxToDp.toDp() }
 
 /**
- * [percent] percent of the screen width as [Dp], e.g. `widthPercentDp(50f)`
- * is half the width.
+ * [percent] percent of the current window width as [Dp], e.g. `widthPercentDp(50f)`
+ * is half the width. Per window (split screen / freeform) and recomposes on resize.
  */
+@SuppressLint("ConfigurationScreenWidthHeight")
 @Composable
 fun widthPercentDp(percent: Float): Dp =
-    (SdpRuntime.configuration.screenWidthDp * percent / 100f).dp
+    (LocalConfiguration.current.screenWidthDp * percent / 100f).dp
 
 /**
- * [percent] percent of the screen height as [Dp], e.g. `heightPercentDp(50f)`
- * is half the height.
+ * [percent] percent of the current window height as [Dp], e.g. `heightPercentDp(50f)`
+ * is half the height. Per window (split screen / freeform) and recomposes on resize.
  */
+@SuppressLint("ConfigurationScreenWidthHeight")
 @Composable
 fun heightPercentDp(percent: Float): Dp =
-    (SdpRuntime.configuration.screenHeightDp * percent / 100f).dp
+    (LocalConfiguration.current.screenHeightDp * percent / 100f).dp
 
 // ── Context-based versions (usable outside composition) ─────────────────────
 

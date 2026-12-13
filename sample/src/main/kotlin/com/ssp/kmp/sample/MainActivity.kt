@@ -27,22 +27,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import com.sdp.ssp.kmp.SDPConfig
+import androidx.compose.ui.platform.LocalConfiguration
+import com.sdp.ssp.kmp.RSsp
+import com.sdp.ssp.kmp.SdpMaterialTheme
 import com.sdp.ssp.kmp.Sdp
-import com.sdp.ssp.kmp.Ssp
 import com.sdp.ssp.kmp.sdp
 import com.sdp.ssp.kmp.ssp
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        SDPConfig.setScalingRatio(360.0)
-        SDPConfig.setLargeScreenBreakpoint(480.0)
-        SDPConfig.setLargeScreenRate(0.3)
-        SDPConfig.setSmallScreenRate(0.0)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme {
+            // No setup: sizes map to the M3 Figma frames automatically.
+            // SdpMaterialTheme = MaterialTheme with the type scale mapped too.
+            SdpMaterialTheme {
                 SampleScreen()
             }
         }
@@ -52,25 +51,31 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SampleScreen() {
+    val config = LocalConfiguration.current
     Scaffold(
-        topBar = { TopAppBar(title = { Text("SDP / SSP Demo") }) }
+        topBar = { TopAppBar(title = { Text("SDP / SSP · Material 3") }) }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.Sdp)
+                .padding(horizontal = 16.sdp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.Sdp)
+            verticalArrangement = Arrangement.spacedBy(12.sdp)
         ) {
-            Spacer(modifier = Modifier.height(8.Sdp))
+            Spacer(modifier = Modifier.height(8.sdp))
 
-            // ── SDP ────────────────────────────────────────────────────
-            SectionLabel("SDP (Intuit)  vs  sdp (Library)")
+            // Resize the window (split screen / freeform / fold) to see this update.
+            Text(
+                "Window ${config.screenWidthDp}×${config.screenHeightDp}dp · sw ${config.smallestScreenWidthDp}dp",
+                style = MaterialTheme.typography.labelLarge,
+            )
+
+            SectionLabel("Sdp (non-composable)  vs  sdp (composable) — same M3 mapping")
             listOf(40, 80, 120).forEach { value ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.Sdp),
+                    horizontalArrangement = Arrangement.spacedBy(8.sdp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -79,7 +84,7 @@ fun SampleScreen() {
                             .background(Color(0xFF1565C0)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("${value}.Sdp", color = Color.White, fontSize = 9.Ssp)
+                        Text("${value}.Sdp", color = Color.White, fontSize = 9.RSsp)
                     }
                     Box(
                         modifier = Modifier
@@ -92,29 +97,28 @@ fun SampleScreen() {
                 }
             }
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 4.Sdp))
+            HorizontalDivider(modifier = Modifier.padding(vertical = 4.sdp))
 
-            // ── SSP ────────────────────────────────────────────────────
-            SectionLabel("SSP (Intuit)  vs  ssp (Library)")
-            listOf(12, 18, 24, 32).forEach { value ->
+            SectionLabel("RSsp (non-composable)  vs  ssp (composable)")
+            listOf(12, 16, 24, 32).forEach { value ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.Sdp)
+                    horizontalArrangement = Arrangement.spacedBy(16.sdp)
                 ) {
-                    Text(
-                        text = "${value}.Ssp",
-                        fontSize = value.Ssp,
-                        color = Color(0xFF1565C0)
-                    )
-                    Text(
-                        text = "${value}.ssp",
-                        fontSize = value.ssp,
-                        color = Color(0xFF2E7D32)
-                    )
+                    Text(text = "${value}.RSsp", fontSize = value.RSsp, color = Color(0xFF1565C0))
+                    Text(text = "${value}.ssp", fontSize = value.ssp, color = Color(0xFF2E7D32))
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.Sdp))
+            HorizontalDivider(modifier = Modifier.padding(vertical = 4.sdp))
+
+            SectionLabel("MaterialTheme.typography (mapped by SdpMaterialTheme)")
+            Text("Headline small", style = MaterialTheme.typography.headlineSmall)
+            Text("Title medium", style = MaterialTheme.typography.titleMedium)
+            Text("Body large — line height scales with the font size.", style = MaterialTheme.typography.bodyLarge)
+            Text("Label medium", style = MaterialTheme.typography.labelMedium)
+
+            Spacer(modifier = Modifier.height(16.sdp))
         }
     }
 }

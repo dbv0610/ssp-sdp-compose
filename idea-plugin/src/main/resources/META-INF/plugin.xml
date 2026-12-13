@@ -4,9 +4,10 @@
     <vendor>sdp-ssp-compose</vendor>
     <description><![CDATA[
         Shows the computed dp/sp value inline next to sdp/ssp extension usages,
-        e.g. <code>12.Sdp</code> is rendered as <code>12.Sdp 420 ×1.4 → 16.8dp</code>.
-        The device width used for the computation is configurable in
-        Settings | Tools | SDP/SSP Hints (default 420dp).
+        e.g. <code>16.sdp</code> is rendered as <code>16.sdp 412 ×1 → 16dp</code>.
+        The device width (default 412dp, the Material 3 Figma "Android Compact" frame)
+        and the SDPConfig curve (Material 3 defaults) are configurable in
+        Settings | Tools | SDP/SSP Hints.
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>

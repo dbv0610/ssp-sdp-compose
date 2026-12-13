@@ -1,26 +1,26 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     alias(libs.plugins.multiplatform)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
-    alias(libs.plugins.android.library)
+    alias(libs.plugins.android.kmp.library)
     id("maven-publish")
 }
 
 group = "com.sdp.ssp"
-version = System.getenv("VERSION") ?: "1.4.0"
+version = System.getenv("VERSION") ?: "2.0.0"
 
 kotlin {
-    androidTarget {
-        publishLibraryVariants("release")
-        compilations.all {
-            compileTaskProvider {
-                compilerOptions {
-                    jvmTarget.set(JvmTarget.JVM_1_8)
-                    freeCompilerArgs.add("-Xjdk-release=${JavaVersion.VERSION_1_8}")
-                }
-            }
+    // AGP 9: Android target of a KMP library is configured by the
+    // com.android.kotlin.multiplatform.library plugin (androidTarget {} is gone).
+    android {
+        namespace = "com.ssp.kmp"
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
+        minSdk = 24
+        // Do not force consumers onto our compileSdk (AGP defaults this to it).
+        aarMetadata {
+            minCompileSdk = 34
         }
     }
 
@@ -39,26 +39,20 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(compose.runtime)
-            implementation(compose.ui)
-            implementation(compose.foundation)
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.ui)
+            implementation(libs.compose.foundation)
+            api(libs.compose.material3)
+        }
+
+        commonTest.dependencies {
+            implementation(kotlin("test"))
         }
 
         androidMain.dependencies {
             implementation(libs.androidx.window)
+            implementation(libs.androidx.core)
         }
-    }
-}
-
-android {
-    namespace = "com.ssp.kmp"
-    compileSdk = 36
-    defaultConfig {
-        minSdk = 24
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
     }
 }
 
@@ -67,8 +61,15 @@ publishing {
         artifactId = artifactId.replace("library", "kmp")
         pom {
             name.set("SDP SSP Compose Multiplatform")
-            description.set("Scalable DP and SP size units for Compose Multiplatform (Android, iOS, Desktop, Wasm)")
+            description.set("Material 3 scalable DP and SP size units for Compose Multiplatform (Android, iOS, Desktop, Wasm)")
             url.set("https://github.com/dbv0610/sdp-ssp-compose")
         }
     }
+}
+
+// The library has no Compose UI tests (only plain kotlin.test), so the Compose 1.13+
+// check that wasmJs UI tests can load Skiko (CMP-4906) does not apply. Declaring
+// `binaries.executable()` instead breaks the library's webpack bundle (no skiko.mjs).
+tasks.matching { it.name == "checkComposeUiTestConfigurationForWasmJs" }.configureEach {
+    enabled = false
 }

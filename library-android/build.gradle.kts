@@ -1,26 +1,36 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.compose.compiler)
     id("maven-publish")
 }
 
 group = "com.sdp.ssp"
-version = System.getenv("VERSION") ?: "1.6.0"
+version = System.getenv("VERSION") ?: "2.0.0"
 
 kotlin {
+    coreLibrariesVersion = "2.1.21" // stdlib version published in the POM
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
+        // Latest compiler, metadata readable by Kotlin 2.1+ consumers.
+        languageVersion.set(KotlinVersion.KOTLIN_2_1)
+        apiVersion.set(KotlinVersion.KOTLIN_2_1)
     }
 }
 
 android {
     namespace = "com.sdp.ssp.android"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig {
         minSdk = 24
+        // Do not force consumers onto our compileSdk (AGP defaults this to it).
+        aarMetadata {
+            minCompileSdk = 34
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -35,8 +45,9 @@ android {
 
 dependencies {
     implementation(libs.androidx.compose.ui)
-    implementation("androidx.compose.runtime:runtime:1.11.1")
+    implementation(libs.androidx.compose.runtime)
     implementation(libs.androidx.window)
+    implementation(libs.androidx.core)
 }
 
 afterEvaluate {

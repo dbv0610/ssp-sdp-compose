@@ -18,3 +18,6 @@ internal actual fun platformScreenHeight(): Float {
     val density = LocalDensity.current
     return with(density) { LocalWindowInfo.current.containerSize.height.toDp().value }
 }
+
+@Composable
+internal actual fun platformSmallestWidth(): Float = minOf(platformScreenWidth(), platformScreenHeight())
