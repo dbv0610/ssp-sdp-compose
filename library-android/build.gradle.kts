@@ -11,12 +11,13 @@ group = "com.sdp.ssp"
 version = System.getenv("VERSION") ?: "2.0.0"
 
 kotlin {
-    coreLibrariesVersion = "2.1.21" // stdlib version published in the POM
+    coreLibrariesVersion = "2.2.21" // stdlib version published in the POM
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
-        // Latest compiler, metadata readable by Kotlin 2.1+ consumers.
-        languageVersion.set(KotlinVersion.KOTLIN_2_1)
-        apiVersion.set(KotlinVersion.KOTLIN_2_1)
+        // Latest compiler; 2.2 metadata is readable by Kotlin 2.1+ consumers
+        // (a compiler reads metadata up to one version ahead). 2.1 is deprecated.
+        languageVersion.set(KotlinVersion.KOTLIN_2_2)
+        apiVersion.set(KotlinVersion.KOTLIN_2_2)
     }
 }
 

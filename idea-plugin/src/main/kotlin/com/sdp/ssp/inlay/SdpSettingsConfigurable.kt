@@ -30,7 +30,7 @@ class SdpSettingsConfigurable : Configurable {
         Field("Expanded frame smallest side dp:", { it.expandedFrameDp.toString() }) { s, v ->
             v.toDoubleOrNull()?.takeIf { it > 0 }?.let { s.expandedFrameDp = it; true } ?: false
         },
-        Field("Legacy intuit Sdp/Ssp/RSsp (true/false):", { it.legacyIntuit.toString() }) { s, v ->
+        Field("Legacy intuit Sdp/RSsp/Ssp (true/false):", { it.legacyIntuit.toString() }) { s, v ->
             v.toBooleanStrictOrNull()?.let { s.legacyIntuit = it; true } ?: false
         },
         Field("Single design width when mapping is off (SDPConfig.setScalingRatio):", { it.designWidthDp.toString() }) { s, v ->

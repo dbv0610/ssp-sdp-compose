@@ -24,14 +24,14 @@ class SdpSettings : PersistentStateComponent<SdpSettings.State> {
         var expandedFrameDp: Double = 800.0
         /** Single design width, used when [autoFrames] is off. */
         var designWidthDp: Double = 412.0
-        /** Sdp / Ssp / RSsp behave like intuit/sdp (SDPConfig.setLegacyIntuitScaling). */
+        /** Sdp / RSsp / Ssp behave like intuit/sdp (SDPConfig.setLegacyIntuitScaling). */
         var legacyIntuit: Boolean = false
-        /** 0 = same as the design width. */
+        /** 0 = 480 for phones (Compact), the frame itself for tablets, or the design width when autoFrames is off. */
         var breakpointDp: Double = 0.0
         var smallScreenRate: Double = 0.5
         var largeScreenRate: Double = 0.1
         var minTextScale: Double = 0.9
-        var maxTextScale: Double = 1.1
+        var maxTextScale: Double = 1.3
         var roundingStepDp: Double = 0.5
     }
 
@@ -60,7 +60,12 @@ class SdpSettings : PersistentStateComponent<SdpSettings.State> {
     /** Mirrors `SDPConfig.scaleFactor`. */
     fun scaleFactor(screenDp: Double): Double {
         val base = referenceFor(screenDp)
-        val breakpoint = maxOf(state.breakpointDp, base)
+        val classEnd = when {
+            !state.autoFrames -> base
+            screenDp < 600 -> 480.0
+            else -> base
+        }
+        val breakpoint = maxOf(if (state.breakpointDp > 0) state.breakpointDp else classEnd, base)
         return when {
             screenDp < base -> 1.0 - (1.0 - screenDp / base) * state.smallScreenRate
             screenDp <= breakpoint -> screenDp / base

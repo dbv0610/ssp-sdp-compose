@@ -58,6 +58,18 @@ class SDPConfigTest {
     }
 
     @Test
+    fun largerWindowsKeepFrameProportions() {
+        assertEquals(18.5, sdp(16.0, 480.0))  // high-res / "small display size" phone
+        near(16.31, ssp(14.0, 480.0))         // text grows with the screen, not stuck at 14
+        near(1.194, SDPConfig.scaleFactor(599.0)) // damped above 480: small jump at 600
+        SDPConfig.setTextScaleRange(0.9, 1.1)
+        near(1.1, SDPConfig.textScaleFactor(560.0)) // text ceiling
+        assertEquals(16.0, sdp(16.0, 800.0))  // 10" tablet keeps the Expanded frame 1:1
+        assertEquals(16.0, sdp(16.0, 840.0))  // Expanded frame stays 1:1
+        near(1.05, SDPConfig.scaleFactor(1200.0)) // damped beyond the Expanded frame
+    }
+
+        @Test
     fun singleReferenceWhenScalingRatioSet() {
         SDPConfig.setScalingRatio(412.0)
         assertEquals(412.0, SDPConfig.referenceFor(700.0))
