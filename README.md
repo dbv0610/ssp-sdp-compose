@@ -266,3 +266,34 @@ the code needs, so it never forces your app to upgrade:
 If your app already uses a newer Compose, Gradle simply resolves to your version.
 
 **Built with:** Kotlin 2.4.21, AGP 9.1.1, Gradle 9.3.1, Compose Multiplatform plugin 1.13.0, JDK 21.
+
+## XML resources (same `library-android` artifact as Compose)
+
+`library-android` bundles copies of Intuit's [sdp](https://github.com/intuit/sdp) / [ssp](https://github.com/intuit/ssp) XML libraries
+(MIT), with the same names (`@dimen/_16sdp`, `@dimen/_minus4sdp`, `@dimen/_14ssp`), extended to cover all
+Material 3 window width classes. Value = `n × smallestWidth / 300`.
+
+| M3 class    | Width        | Buckets bundled                         |
+|-------------|--------------|-----------------------------------------|
+| Compact     | < 600dp      | `sw300dp` … `sw570dp`                   |
+| Medium      | 600–839dp    | `sw600dp` … `sw810dp`                   |
+| Expanded    | 840–1199dp   | `sw840dp` … `sw1170dp` (was ≤ 1080)     |
+| Large       | 1200–1599dp  | `sw1200dp` … `sw1590dp` (new)           |
+| Extra-large | ≥ 1600dp     | `sw1600dp` (new)                        |
+
+Regenerate with `python3 scripts/generate_xml_dimens.py` (writes into `library-android/src/main/res`).
+
+## Classic Views (code, no Compose)
+
+Lowercase properties return **pixels** with the same scaling as `12.Sdp` / `14.Ssp`:
+
+```kotlin
+import com.sdp.ssp.android.*
+
+view.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = 12.sdp }   // Int px
+view.setPadding(16.sdp, 8.sdp, 16.sdp, 8.sdp)
+val radius = 8.sdpF                                                            // Float px
+textView.setSspSize(14)                                                        // or setTextSize(COMPLEX_UNIT_PX, 14.ssp)
+```
+
+They are read when called; re-apply them after a configuration change.

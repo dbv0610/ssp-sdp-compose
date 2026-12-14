@@ -10,11 +10,11 @@ import androidx.compose.ui.unit.sp
 // Layout / text scale for a given smallest width, following SDPConfig:
 // Material 3 automatic Figma frame mapping by default, intuit buckets in legacy mode.
 
-private fun layoutDp(value: Double, smallestWidthDp: Int): Double =
+internal fun layoutDp(value: Double, smallestWidthDp: Int): Double =
     if (SDPConfig.isLegacyIntuit) value * SDPConfig.intuitScale(smallestWidthDp)
     else SDPConfig.roundDp(value * SDPConfig.scaleFactor(smallestWidthDp.toDouble()))
 
-private fun textSp(value: Double, smallestWidthDp: Int): Double =
+internal fun textSp(value: Double, smallestWidthDp: Int): Double =
     if (SDPConfig.isLegacyIntuit) value * SDPConfig.intuitScale(smallestWidthDp)
     else value * SDPConfig.textScaleFactor(smallestWidthDp.toDouble())
 

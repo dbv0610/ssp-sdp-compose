@@ -28,12 +28,13 @@ import java.lang.ref.WeakReference
  * display, even when the activity handles the configuration change itself.
  *
  * Still one value per process: if two activities of the app are visible at once,
- * the last resumed one wins (use `sdp` / `ssp` or `getSdp(activity)` there).
+ * the last resumed one wins (use `getSdp(activity)` there).
  */
 internal object SdpRuntime {
     private val initial = Resources.getSystem().configuration
     private val smallestWidthState = mutableIntStateOf(initial.smallestScreenWidthDp)
     private val fontScaleState = mutableFloatStateOf(initial.fontScale)
+    private val densityState = mutableFloatStateOf(initial.densityDpi / 160f)
 
     @Volatile
     private var activityRef: WeakReference<Activity>? = null
@@ -42,11 +43,14 @@ internal object SdpRuntime {
 
     val smallestScreenWidthDp: Int get() = smallestWidthState.intValue
     val fontScale: Float get() = fontScaleState.floatValue
+    val density: Float get() = densityState.floatValue
 
     internal fun update(config: Configuration) {
         if (smallestWidthState.intValue != config.smallestScreenWidthDp) {
             smallestWidthState.intValue = config.smallestScreenWidthDp
         }
+        val d = config.densityDpi / 160f
+        if (config.densityDpi > 0 && densityState.floatValue != d) densityState.floatValue = d
         if (fontScaleState.floatValue != config.fontScale) {
             fontScaleState.floatValue = config.fontScale
         }
