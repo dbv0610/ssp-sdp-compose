@@ -7,7 +7,7 @@ plugins {
 }
 
 group = "com.sdp.ssp"
-version = System.getenv("VERSION") ?: "2.0.0"
+version = System.getenv("VERSION") ?: "2.0.1"
 
 kotlin {
     // AGP 9: Android target of a KMP library is configured by the

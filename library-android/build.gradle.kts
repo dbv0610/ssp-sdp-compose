@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "com.sdp.ssp"
-version = System.getenv("VERSION") ?: "2.0.0"
+version = System.getenv("VERSION") ?: "2.0.1"
 
 kotlin {
     coreLibrariesVersion = "2.2.21" // stdlib version published in the POM
@@ -28,6 +28,7 @@ android {
     }
     defaultConfig {
         minSdk = 24
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Do not force consumers onto our compileSdk (AGP defaults this to it).
         aarMetadata {
             minCompileSdk = 34
@@ -49,6 +50,13 @@ dependencies {
     implementation(libs.androidx.compose.runtime)
     implementation(libs.androidx.window)
     implementation(libs.androidx.core)
+
+    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.2.21")
+    testImplementation("junit:junit:4.13.2")
+
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.2.21")
 }
 
 afterEvaluate {
@@ -66,4 +74,9 @@ afterEvaluate {
             }
         }
     }
+}
+
+// XmlComposeSyncTest reads the XML dimens from disk: re-run it whenever they change.
+tasks.withType<Test>().configureEach {
+    inputs.dir("src/main/res").withPropertyName("dimenResources")
 }
