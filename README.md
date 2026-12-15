@@ -269,17 +269,23 @@ If your app already uses a newer Compose, Gradle simply resolves to your version
 
 ## XML resources (same `library-android` artifact as Compose)
 
-`library-android` bundles copies of Intuit's [sdp](https://github.com/intuit/sdp) / [ssp](https://github.com/intuit/ssp) XML libraries
-(MIT), with the same names (`@dimen/_16sdp`, `@dimen/_minus4sdp`, `@dimen/_14ssp`), extended to cover all
-Material 3 window width classes. Value = `n × smallestWidth / 300`.
+`library-android` bundles XML dimens with the same names as Intuit's [sdp](https://github.com/intuit/sdp) / [ssp](https://github.com/intuit/ssp)
+(`@dimen/_16sdp`, `@dimen/_minus4sdp`, `@dimen/_14ssp`), but the values follow the same **Material 3 scaling as
+Compose** (see `SDPConfig`): `@dimen/_16sdp` == `16.Sdp`, `@dimen/_14ssp` == `14.Ssp` (default settings).
+Each `values-sw<N>dp` bucket is computed for the middle of its range; `values/` (sw < 320, which Android's CDD does not allow) is computed for sw320. These XML values are
+fixed at build time and do not follow `SDPConfig` changes. For the old Intuit values (`n × sw / 300`) use
+`SDPConfig.setLegacyIntuitScaling(true)` for code, and keep the previous XML release.
 
-| M3 class    | Width        | Buckets bundled                         |
-|-------------|--------------|-----------------------------------------|
-| Compact     | < 600dp      | `sw300dp` … `sw570dp`                   |
-| Medium      | 600–839dp    | `sw600dp` … `sw810dp`                   |
-| Expanded    | 840–1199dp   | `sw840dp` … `sw1170dp` (was ≤ 1080)     |
-| Large       | 1200–1599dp  | `sw1200dp` … `sw1590dp` (new)           |
-| Extra-large | ≥ 1600dp     | `sw1600dp` (new)                        |
+| M3 class    | Width        | Buckets bundled                                              |
+|-------------|--------------|--------------------------------------------------------------|
+| Compact     | < 600dp      | `sw320dp` … `sw480dp` every 5dp, then `sw510dp`, `540`, `570` |
+| Medium      | 600–839dp    | `sw600dp` … `sw820dp` every 20dp                              |
+| Expanded    | 840–1199dp   | `sw840dp` … `sw1170dp` every 30dp                             |
+| Large       | 1200–1599dp  | `sw1200dp` … `sw1590dp` every 30dp                            |
+| Extra-large | ≥ 1600dp     | `sw1600dp`                                                    |
+
+Buckets are dense where the scale changes fastest (phones 320–480dp) and sparse elsewhere, so common devices
+(320, 344, 360, 384, 393, 411/412, 427, 480, foldables 673, tablets 600/753/800/840) land within 0.5dp of the Compose value.
 
 Regenerate with `python3 scripts/generate_xml_dimens.py` (writes into `library-android/src/main/res`).
 
